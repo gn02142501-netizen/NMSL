@@ -1,0 +1,20 @@
+{
+       "name": "國軍 MDM V9.1",
+       "short_name": "國軍 MDM",
+       "start_url": "./index.html",
+       "display": "standalone",
+       "background_color": "#ff0000",
+       "theme_color": "#212121",
+       "icons": [
+         {
+           "src": "shield.png",
+           "sizes": "192x192",
+           "type": "image/png"
+         },
+         {
+           "src": "shield.png",
+           "sizes": "512x512",
+           "type": "image/png"
+         }
+       ]
+     }
