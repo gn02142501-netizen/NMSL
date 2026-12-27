@@ -9,6 +9,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="國軍 MDM">
+    <link rel="manifest" href="manifest.json">
     <link rel="manifest" id="manifest-placeholder">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -379,6 +380,14 @@
             console.log('Manifest setup skipped:', err);
         }
 
+        // 註冊 Service Worker 以符合 Chrome PWA 安裝條件
+   if ('serviceWorker' in navigator) {
+       window.addEventListener('load', () => {
+           navigator.serviceWorker.register('./sw.js').catch(err => {
+               console.log('ServiceWorker registration failed:', err);
+           });
+       });
+   }
         // 初始化執行
         updateClock();
         setInterval(updateClock, 1000);
