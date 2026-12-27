@@ -73,7 +73,7 @@
             </div>
 
             <!-- 狀態大標題 -->
-            <div id="status-title" class="text-[96px] sm:text-[104px] font-normal text-black leading-[1.05] tracking-[0.06em] my-1">
+            <div id="status-title" class="text-[96px] sm:text-[104px] font-normal text-black leading-[1.05] tracking-[0.06em] my-1 whitespace-nowrap">
                 未上鎖
             </div>
 
@@ -105,7 +105,7 @@
                 </div>
 
                 <!-- 已上鎖：管制標籤卡片圖片 -->
-                <div id="badge-locked" class="hidden flex items-center justify-center w-full max-w-[320px]">
+                <div id="badge-locked" class="hidden flex items-center justify-center w-full max-w-[320px] cursor-pointer btn-press">
                     <img src="label.png" alt="管制標籤" class="w-full h-auto drop-shadow-sm" onerror="this.src='https://placehold.co/320x130/ffffff/000000?text=找不到+label.png'">
                 </div>
             </div>
@@ -129,6 +129,23 @@
             </div>
         </div>
 
+        <!-- 常駐營區選擇對話框 -->
+        <div id="camp-dialog-overlay" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center px-6">
+            <div class="dialog-box bg-white w-full max-w-[340px] rounded-[2px] p-6 text-left">
+                <div class="text-[18px] text-black leading-snug mb-5">
+                    <div>上鎖後列表中營區均不能解鎖</div>
+                    <div>格式：營區(任務解鎖點數量)</div>
+                </div>
+                <div id="camp-list" class="flex flex-col gap-5 mb-7">
+                    <!-- 營區選項動態產生 -->
+                </div>
+                <div class="flex justify-between items-center pt-1">
+                    <button id="camp-btn-cancel" class="text-[#00796b] font-bold text-[16px] tracking-wide px-2 py-1 btn-press">取消</button>
+                    <button id="camp-btn-confirm" class="text-[#00796b] font-bold text-[16px] tracking-wide px-2 py-1 btn-press">上鎖</button>
+                </div>
+            </div>
+        </div>
+
         <!-- 系統選單遮罩 -->
         <div id="menu-overlay" class="hidden fixed inset-0 bg-black/30 z-30 flex justify-end">
             <div id="menu-panel" class="menu-panel bg-white w-[56%] max-w-[260px] max-h-[85vh] overflow-y-auto text-black py-2 flex flex-col">
@@ -136,13 +153,71 @@
             </div>
         </div>
 
+        <!-- 時間任務模式：結束時間設定頁面 -->
+        <div id="time-task-page" class="hidden fixed inset-0 bg-white z-50 flex flex-col max-w-[450px] mx-auto">
+            <!-- 頂部黑色標題列 -->
+            <header class="header-bar flex items-center justify-between px-4 shrink-0">
+                <div class="text-[22px] font-medium tracking-wide">時間任務模式</div>
+            </header>
+            <!-- 主要內容區 -->
+            <main class="flex-1 flex flex-col px-5 pt-7 pb-8 text-black overflow-y-auto">
+                <h2 class="text-[28px] font-normal text-center mb-8 tracking-wide">結束時間設定</h2>
+                <p class="text-[24px] leading-[1.45] mb-10 text-black font-normal">
+                    請於下方欄位中選擇任務管制日期與時間。<br>
+                    (若已在時間任務模式下，時間僅能延長，不能縮減時間。)
+                </p>
+
+                <!-- 日期輸入欄 -->
+                <div class="flex items-center mb-9 text-[24px]">
+                    <label for="task-date-input" class="shrink-0 mr-2">日期：</label>
+                    <input id="task-date-input" type="text" class="flex-1 border-b-2 border-[#00796b] focus:border-[#00796b] outline-none py-1 text-[22px] text-black bg-transparent" placeholder="115/12/28">
+                </div>
+
+                <!-- 時間輸入欄 -->
+                <div class="flex items-center mb-10 text-[24px]">
+                    <label for="task-time-input" class="shrink-0 mr-2">時間：</label>
+                    <input id="task-time-input" type="text" class="flex-1 border-b border-neutral-500 focus:border-b-2 focus:border-[#00796b] outline-none py-1 text-[22px] text-black bg-transparent" placeholder="02:04">
+                </div>
+
+                <!-- 底部按鈕 -->
+                <div class="mt-auto flex justify-center pt-6">
+                    <button id="btn-confirm-time-task" class="btn-press bg-[#e0e0e0] hover:bg-[#d5d5d5] text-black text-[19px] px-5 py-3 rounded-[2px] shadow-sm border border-neutral-300">
+                        設定時間並進入任務模式
+                    </button>
+                </div>
+            </main>
+        </div>
+
     </div>
 
     <script>
+        // 取得當週禮拜日晚上 22:13:43 的時間字串
+        function getCurrentWeekSundayTime() {
+            const now = new Date();
+            const dayOfWeek = now.getDay(); // 0 代表禮拜日, 1 代表禮拜一 ... 6 代表禮拜六
+            // 計算當週禮拜日：
+            // 若今天是禮拜日 (0)，往前推 0 天（就是今天）；若是禮拜一 (1)，往前推 1 天（昨天）... 以此類推
+            const targetDate = new Date(now);
+            targetDate.setDate(now.getDate() - dayOfWeek);
+            return `${String(targetDate.getMonth() + 1).padStart(2, '0')}/${String(targetDate.getDate()).padStart(2, '0')} 22:13:43`;
+        }
+
         // 應用程式狀態管理
-        let isLocked = false;
+        let isLocked = true; // 預設打開 APP 為綠色（已上鎖）介面
         let isMenuLockExpanded = false;
-        let lastLockedTimeStr = '';
+        let lastLockedTimeStr = getCurrentWeekSundayTime(); // 預設上鎖時間為當週禮拜日 22:13:43
+        let currentCampName = '左營02'; // 目前顯示的營區名稱
+        let selectedCampIndex = 2; // 預設選中 2: 左營02
+        let customCampName = ''; // 選項 3 自訂營區名稱
+        let isTimeTaskMode = false; // 是否處於時間任務模式
+        let taskEndTimeStr = ''; // 時間任務模式的結束時間字串
+
+        const campOptions = [
+            { id: 0, name: '率真營區', count: 2 },
+            { id: 1, name: '先鋒營區', count: 0 },
+            { id: 2, name: '左營02', count: 0 },
+            { id: 3, isCustom: true, count: 0 }
+        ];
 
         // DOM 元素參照
         const appEl = document.getElementById('app');
@@ -162,8 +237,18 @@
         const dialogMessage = document.getElementById('dialog-message');
         const dialogButtons = document.getElementById('dialog-buttons');
 
+        const campDialogOverlay = document.getElementById('camp-dialog-overlay');
+        const campList = document.getElementById('camp-list');
+        const campBtnCancel = document.getElementById('camp-btn-cancel');
+        const campBtnConfirm = document.getElementById('camp-btn-confirm');
+
         const menuOverlay = document.getElementById('menu-overlay');
         const menuPanel = document.getElementById('menu-panel');
+
+        const timeTaskPage = document.getElementById('time-task-page');
+        const taskDateInput = document.getElementById('task-date-input');
+        const taskTimeInput = document.getElementById('task-time-input');
+        const btnConfirmTimeTask = document.getElementById('btn-confirm-time-task');
 
         // 補零工具函式
         const pad = (n) => String(n).padStart(2, '0');
@@ -189,11 +274,26 @@
         // 更新主畫面視覺狀態
         function renderScreen() {
             if (isLocked) {
-                // 第四張：已上鎖 (左營02)
+                // 第四張：已上鎖 (同步顯示目前選擇的營區名稱或任務模式)
                 appEl.classList.remove('bg-unlocked');
                 appEl.classList.add('bg-locked');
-                statusSubtitle.textContent = '已上鎖，可進入左營02';
-                statusTitle.textContent = '左營02';
+                if (isTimeTaskMode) {
+                    statusSubtitle.textContent = `結束時間：${taskEndTimeStr}`;
+                    statusTitle.textContent = '任務模式';
+                    statusTitle.style.fontSize = '72px';
+                    statusTitle.style.letterSpacing = '0.02em';
+                } else {
+                    statusSubtitle.textContent = `已上鎖，可進入${currentCampName}`;
+                    statusTitle.textContent = currentCampName;
+                    // 依據營區名稱字數自動調整字體大小，避免 4 個字以上換行
+                    if (currentCampName.length >= 4) {
+                        statusTitle.style.fontSize = '72px';
+                        statusTitle.style.letterSpacing = '0.02em';
+                    } else {
+                        statusTitle.style.fontSize = '';
+                        statusTitle.style.letterSpacing = '';
+                    }
+                }
                 dotLock.style.backgroundColor = '#00e600';
                 dotUnlock.style.backgroundColor = '#ff0000';
                 badgeUnlocked.classList.add('hidden');
@@ -208,6 +308,8 @@
                 appEl.classList.add('bg-unlocked');
                 statusSubtitle.textContent = '未上鎖，不得進入管制營區';
                 statusTitle.textContent = '未上鎖';
+                statusTitle.style.fontSize = '';
+                statusTitle.style.letterSpacing = '';
                 dotLock.style.backgroundColor = '#00e600';
                 dotUnlock.style.backgroundColor = '#ff0000';
                 badgeUnlocked.classList.remove('hidden');
@@ -242,6 +344,181 @@
             dialogOverlay.classList.add('hidden');
         }
 
+        // 開啟常駐營區選擇對話框
+        function openCampDialog() {
+            let tempSelected = selectedCampIndex;
+            campList.innerHTML = '';
+
+            const updateRadioUI = () => {
+                campList.querySelectorAll('.camp-radio').forEach((radio, idx) => {
+                    if (idx === tempSelected) {
+                        radio.classList.remove('border-neutral-600');
+                        radio.classList.add('border-[#00796b]');
+                        radio.innerHTML = '<span class="w-3 h-3 rounded-full bg-[#00796b]"></span>';
+                    } else {
+                        radio.classList.remove('border-[#00796b]');
+                        radio.classList.add('border-neutral-600');
+                        radio.innerHTML = '';
+                    }
+                });
+            };
+
+            campOptions.forEach((opt, idx) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-3 cursor-pointer py-1';
+
+                const labelWrap = document.createElement('div');
+                labelWrap.className = 'flex-1 flex items-center text-[18px] text-black';
+
+                if (opt.isCustom) {
+                    const prefix = document.createElement('span');
+                    prefix.textContent = `${opt.id}: `;
+                    prefix.className = 'shrink-0 mr-1';
+
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.value = customCampName;
+                    input.placeholder = '輸入營區名稱';
+                    input.className = 'flex-1 min-w-0 border-b border-neutral-400 focus:border-[#00796b] outline-none py-0.5 text-[18px] text-black bg-transparent';
+                    input.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        tempSelected = idx;
+                        updateRadioUI();
+                    });
+                    input.addEventListener('input', (e) => {
+                        customCampName = e.target.value;
+                        tempSelected = idx;
+                        updateRadioUI();
+                    });
+
+                    labelWrap.appendChild(prefix);
+                    labelWrap.appendChild(input);
+                } else {
+                    labelWrap.textContent = `${opt.id}: ${opt.name}(${opt.count})`;
+                }
+
+                const radio = document.createElement('div');
+                radio.className = 'camp-radio w-6 h-6 rounded-full border-2 border-neutral-600 flex items-center justify-center shrink-0';
+
+                row.appendChild(labelWrap);
+                row.appendChild(radio);
+
+                row.addEventListener('click', () => {
+                    tempSelected = idx;
+                    updateRadioUI();
+                });
+
+                campList.appendChild(row);
+            });
+
+            updateRadioUI();
+            campDialogOverlay.classList.remove('hidden');
+
+            campBtnCancel.onclick = () => {
+                campDialogOverlay.classList.add('hidden');
+            };
+
+            campBtnConfirm.onclick = () => {
+                selectedCampIndex = tempSelected;
+                const chosen = campOptions[selectedCampIndex];
+                if (chosen.isCustom) {
+                    currentCampName = customCampName.trim() || '自訂營區';
+                } else {
+                    currentCampName = chosen.name;
+                }
+                campDialogOverlay.classList.add('hidden');
+                isTimeTaskMode = false;
+                isLocked = true;
+                lastLockedTimeStr = getShortTime();
+                renderScreen();
+            };
+        }
+
+        // 按下綠色介面中央的管制標籤圖片 -> 跳出產生 QR Code 類型提示
+        badgeLocked.addEventListener('click', () => {
+            showDialog('提示', '請選擇產生QR Code類型。', [
+                { label: '取消', className: 'text-[#00796b] font-bold text-[16px] mr-auto btn-press' },
+                { label: '離開營區' },
+                { label: '進入營區' }
+            ]);
+        });
+
+        // 開啟任務模式說明對話框
+        function openMissionModeDialog() {
+            const msgHtml = `進入任務模式將會上鎖並管制手機。<br><br>` +
+                `「範圍任務模式」：<br>` +
+                `此模式下進行解鎖，若「在營區外」且「於任務解除範圍內」，方可解鎖，並結束任務模式。<br><br>` +
+                `「時間任務模式」：<br>` +
+                `此模式須輸入任務結束時間，任務時間結束或超過時，按下解鎖按鈕，則改為常駐營區上鎖模式，離營後即可依一般解鎖方式解鎖。`;
+
+            dialogTitle.textContent = '任務模式';
+            dialogMessage.innerHTML = msgHtml;
+            dialogButtons.innerHTML = '';
+
+            const btns = [
+                {
+                    label: '範圍任務',
+                    className: 'text-[#00796b] font-bold text-[16px] mr-auto btn-press',
+                    onClick: () => {
+                        isTimeTaskMode = false;
+                        isLocked = true;
+                        lastLockedTimeStr = getShortTime();
+                        renderScreen();
+                    }
+                },
+                {
+                    label: '時間任務',
+                    className: 'text-[#00796b] font-bold text-[16px] btn-press',
+                    onClick: () => {
+                        openTimeTaskPage();
+                    }
+                },
+                {
+                    label: '取消',
+                    className: 'text-[#00796b] font-bold text-[16px] btn-press'
+                }
+            ];
+
+            btns.forEach(btn => {
+                const buttonEl = document.createElement('button');
+                buttonEl.textContent = btn.label;
+                buttonEl.className = btn.className;
+                buttonEl.addEventListener('click', () => {
+                    closeDialog();
+                    if (btn.onClick) btn.onClick();
+                });
+                dialogButtons.appendChild(buttonEl);
+            });
+
+            dialogOverlay.classList.remove('hidden');
+        }
+
+        // 開啟時間任務模式：結束時間設定頁面（自動帶入現在時間）
+        function openTimeTaskPage() {
+            const now = new Date();
+            const rocYear = now.getFullYear() - 1911;
+            const month = pad(now.getMonth() + 1);
+            const day = pad(now.getDate());
+            const hours = pad(now.getHours());
+            const mins = pad(now.getMinutes());
+
+            taskDateInput.value = `${rocYear}/${month}/${day}`;
+            taskTimeInput.value = `${hours}:${mins}`;
+            timeTaskPage.classList.remove('hidden');
+        }
+
+        // 確認設定時間並進入任務模式
+        btnConfirmTimeTask.addEventListener('click', () => {
+            const dateVal = taskDateInput.value.trim();
+            const timeVal = taskTimeInput.value.trim();
+            taskEndTimeStr = `${dateVal} ${timeVal}`.trim();
+            isTimeTaskMode = true;
+            timeTaskPage.classList.add('hidden');
+            isLocked = true;
+            lastLockedTimeStr = getShortTime();
+            renderScreen();
+        });
+
         // 按下主畫面「上鎖」按鈕
         document.getElementById('btn-lock').addEventListener('click', () => {
             if (!isLocked) {
@@ -252,6 +529,7 @@
                         label: 'YES',
                         onClick: () => {
                             // 第二張按 YES -> 第四張
+                            isTimeTaskMode = false;
                             isLocked = true;
                             lastLockedTimeStr = getShortTime();
                             renderScreen();
@@ -282,6 +560,7 @@
                         label: '快速',
                         onClick: () => {
                             // 第六張按快速 -> 第一張
+                            isTimeTaskMode = false;
                             isLocked = false;
                             renderScreen();
                         }
@@ -311,13 +590,23 @@
                                 { label: 'NO' },
                                 { label: 'YES', onClick: () => { isLocked = true; lastLockedTimeStr = getShortTime(); renderScreen(); } }
                             ]);
+                        } else {
+                            showDialog('已經上鎖', '裝置已經上鎖。', [
+                                { label: 'OK' }
+                            ]);
                         }
                     }},
                     { label: '出差(WiFi)', disabled: false },
                     { label: '出差(QRCode)', disabled: false },
-                    { label: '近期到訪營區', disabled: false },
+                    { label: '近期到訪營區', disabled: false, action: () => {
+                        closeMenu();
+                        openCampDialog();
+                    }},
                     { label: '船艦模式', disabled: false },
-                    { label: '任務模式', disabled: false },
+                    { label: '任務模式', disabled: false, action: () => {
+                        closeMenu();
+                        openMissionModeDialog();
+                    }},
                     { label: '轉換一般營區', disabled: true }
                 ];
                 subItems.forEach(item => {
