@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>國軍 MDM V9.1</title>
+    <!-- PWA 相關 Meta 標籤 -->
+    <meta name="theme-color" content="#212121">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="國軍 MDM">
+    <link rel="manifest" id="manifest-placeholder">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #000;
+        }
+
+        /* 狀態背景色 */
+        .bg-unlocked { background-color: #ff0000; }
+        .bg-locked { background-color: #00ff00; }
+
+        /* 頂部標題列 */
+        .header-bar {
+            background-color: #212121;
+            color: #ffffff;
+            height: 56px;
+        }
+
+        /* 模擬 Android Material Dialog 陰影 */
+        .dialog-box {
+            box-shadow: 0 11px 15px -7px rgba(0,0,0,0.2), 0 24px 38px 3px rgba(0,0,0,0.14), 0 9px 46px 8px rgba(0,0,0,0.12);
+        }
+
+        /* 側邊選單陰影 */
+        .menu-panel {
+            box-shadow: -4px 0 15px rgba(0,0,0,0.3);
+        }
+
+        /* 按鈕點擊回饋 */
+        .btn-press:active {
+            opacity: 0.7;
+            transform: scale(0.98);
+        }
+    </style>
+</head>
+<body class="flex justify-center items-center min-h-screen bg-neutral-900">
+
+    <!-- 模擬手機螢幕容器 -->
+    <div id="app" class="relative w-full max-w-[450px] h-screen bg-unlocked flex flex-col justify-between overflow-hidden transition-colors duration-200">
+        
+        <!-- 頂部導覽列 -->
+        <header class="header-bar flex items-center justify-between px-4 z-20 shrink-0">
+            <div class="text-[22px] font-medium tracking-wide">國軍 MDM V9.1</div>
+            <button id="btn-menu" class="text-[20px] font-medium py-2 px-1 btn-press">系統選單</button>
+        </header>
+
+        <!-- 主要內容區 -->
+        <main class="flex-1 flex flex-col items-center justify-between py-3 px-4 text-center relative z-10">
+            
+            <!-- 狀態提示文字 -->
+            <div id="status-subtitle" class="text-[24px] text-black font-medium mt-0.5 tracking-wide">
+                未上鎖，不得進入管制營區
+            </div>
+
+            <!-- 狀態大標題 -->
+            <div id="status-title" class="text-[96px] sm:text-[104px] font-normal text-black leading-[1.05] tracking-[0.06em] my-1">
+                未上鎖
+            </div>
+
+            <!-- 即時民國時間 -->
+            <div id="live-clock" class="text-[34px] sm:text-[38px] font-medium text-black tracking-tight my-1">
+                115/12/27 21:49:41
+            </div>
+
+            <!-- 操作按鈕區 -->
+            <div class="w-full max-w-[330px] flex flex-col gap-4 my-2">
+                <!-- 上鎖按鈕 -->
+                <button id="btn-lock" class="btn-press w-full py-2.5 px-4 flex items-center justify-center gap-3 rounded-[2px] bg-white/55 text-black text-[25px] font-medium shadow-sm">
+                    <span id="dot-lock" class="w-6 h-6 rounded-full bg-[#00e600] border-2 border-black inline-block shrink-0"></span>
+                    <span>上鎖:進入管制模式</span>
+                </button>
+
+                <!-- 解鎖按鈕 -->
+                <button id="btn-unlock" class="btn-press w-full py-2.5 px-4 flex items-center justify-center gap-3 rounded-[2px] bg-white/55 text-black text-[25px] font-medium shadow-sm">
+                    <span id="dot-unlock" class="w-6 h-6 rounded-full bg-[#ff0000] border-2 border-black inline-block shrink-0"></span>
+                    <span>解鎖:離開管制模式</span>
+                </button>
+            </div>
+
+            <!-- 中央徽章 / 管制標籤區塊 -->
+            <div class="flex-1 flex items-center justify-center w-full my-1">
+                <!-- 未上鎖：盾牌 SVG -->
+                <div id="badge-unlocked" class="flex items-center justify-center">
+                    <svg viewBox="0 0 220 260" class="w-56 h-64 sm:w-60 sm:h-68 drop-shadow-xl">
+                        <defs>
+                            <!-- 外框金屬漸層 -->
+                            <linearGradient id="shieldOuter" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#f3f4f6"/>
+                                <stop offset="25%" stop-color="#9ca3af"/>
+                                <stop offset="50%" stop-color="#e5e7eb"/>
+                                <stop offset="75%" stop-color="#4b5563"/>
+                                <stop offset="100%" stop-color="#1f2937"/>
+                            </linearGradient>
+                            <!-- 內部鏡面金屬漸層 -->
+                            <radialGradient id="shieldInner" cx="45%" cy="35%" r="65%">
+                                <stop offset="0%" stop-color="#ffffff"/>
+                                <stop offset="40%" stop-color="#d1d5db"/>
+                                <stop offset="75%" stop-color="#6b7280"/>
+                                <stop offset="100%" stop-color="#374151"/>
+                            </radialGradient>
+                            <!-- 徽章共用定義 -->
+                            <g id="roc-emblem">
+                                <!-- 黃色稻穗 (左右對稱) -->
+                                <path d="M-42 35 C-62 5 -58 -35 -35 -58 C-32 -52 -36 -40 -42 -28 C-46 -12 -45 12 -32 32 Z" fill="#e5d000" stroke="#713f12" stroke-width="1"/>
+                                <path d="M42 35 C62 5 58 -35 35 -58 C32 -52 36 -40 42 -28 C46 -12 45 12 32 32 Z" fill="#e5d000" stroke="#713f12" stroke-width="1"/>
+                                <!-- 稻穗細節刻痕 -->
+                                <g stroke="#854d0e" stroke-width="1" opacity="0.8">
+                                    <path d="M-52 -25 L-42 -22 M-54 -10 L-44 -8 M-51 5 L-41 6 M-45 20 L-36 19"/>
+                                    <path d="M52 -25 L42 -22 M54 -10 L44 -8 M51 5 L41 6 M45 20 L36 19"/>
+                                </g>
+                                <!-- 下方金色緞帶 -->
+                                <path d="M-32 34 Q0 46 32 34 L28 42 Q0 54 -28 42 Z" fill="#eab308" stroke="#713f12" stroke-width="1"/>
+                                <!-- 白色空軍翅膀 -->
+                                <path d="M-58 -12 L-16 -12 L-22 -4 L-52 -4 Z M-50 -2 L-16 -2 L-22 6 L-44 6 Z M-42 8 L-16 8 L-24 16 L-36 16 Z" fill="#f8fafc" stroke="#1e293b" stroke-width="1.2"/>
+                                <path d="M58 -12 L16 -12 L22 -4 L52 -4 Z M50 -2 L16 -2 L22 6 L44 6 Z M42 8 L16 8 L24 16 L36 16 Z" fill="#f8fafc" stroke="#1e293b" stroke-width="1.2"/>
+                                <!-- 海軍錨 -->
+                                <path d="M0 -34 L0 32" stroke="#f8fafc" stroke-width="6" stroke-linecap="round"/>
+                                <path d="M0 -34 L0 32" stroke="#1e293b" stroke-width="1.5" stroke-linecap="round"/>
+                                <path d="M-20 16 Q0 42 20 16" fill="none" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/>
+                                <path d="M-20 16 Q0 42 20 16" fill="none" stroke="#1e293b" stroke-width="1.2" stroke-linecap="round"/>
+                                <circle cx="0" cy="-38" r="6" fill="none" stroke="#f8fafc" stroke-width="3"/>
+                                <circle cx="0" cy="-38" r="6" fill="none" stroke="#1e293b" stroke-width="1.2"/>
+                                <!-- 交叉陸軍指揮刀/步槍 -->
+                                <path d="M-28 24 L28 -26 M28 24 L-28 -26" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+                                <path d="M-28 24 L28 -26 M28 24 L-28 -26" stroke="#1e293b" stroke-width="0.8" stroke-linecap="round"/>
+                                <!-- 中心青天白日徽 -->
+                                <circle cx="0" cy="-4" r="19" fill="#000095" stroke="#ffffff" stroke-width="1.5"/>
+                                <g fill="#ffffff">
+                                    <!-- 12道光芒 -->
+                                    <polygon points="0,-20 3,-11 -3,-11"/>
+                                    <polygon points="0,-20 3,-11 -3,-11" transform="rotate(30 0 -4)"/>
+                                    <polygon points="0,-20 3,-11 -3,-11" transform="rotate(60 0 -4)"/>
+                                    <polygon points="0,-20 3,-11 -3,-11" transform="rotate(90 0 -4)"/>
+                                    <polygon points="0,-20 3,-11 -3,-11" transform="rotate(120 0 -4)"/>
+                                    <polygon points="0,-20 3,-11 -3,-11" transform="rotate(150 0 -4)"/>
+                                    <polygon points="0,-20 3,-11 -3,-11" transform="rotate(180 0 -4)"/>
+                                    <polygon points="0,-20 3,-11 -3,-11" transform="rotate(210 0 -4)"/>
+                                    <polygon points="0,-20 3,-11 -3,-11" transform="rotate(240 0 -4)"/>
+                                    <polygon points="0,-20 3,-11 -3,-11" transform="rotate(270 0 -4)"/>
+                                    <polygon points="0,-20 3,-11 -3,-11" transform="rotate(300 0 -4)"/>
+                                    <polygon points="0,-20 3,-11 -3,-11" transform="rotate(330 0 -4)"/>
+                                    <circle cx="0" cy="-4" r="7.5" fill="#000095"/>
+                                    <circle cx="0" cy="-4" r="6" fill="#ffffff"/>
+                                </g>
+                                <!-- 頂部黃色梅花 -->
+                                <g transform="translate(0, -56)" fill="#facc15" stroke="#854d0e" stroke-width="1">
+                                    <circle cx="0" cy="-7" r="5"/>
+                                    <circle cx="6.5" cy="-2" r="5"/>
+                                    <circle cx="4" cy="5.5" r="5"/>
+                                    <circle cx="-4" cy="5.5" r="5"/>
+                                    <circle cx="-6.5" cy="-2" r="5"/>
+                                    <circle cx="0" cy="0" r="4" fill="#eab308"/>
+                                </g>
+                            </g>
+                        </defs>
+
+                        <!-- 盾牌外型 -->
+                        <path d="M110 8 C145 28 180 35 204 38 C204 135 176 205 110 250 C44 205 16 135 16 38 C40 35 75 28 110 8 Z" fill="url(#shieldOuter)" stroke="#111827" stroke-width="3.5"/>
+                        <!-- 盾牌內層立體面 -->
+                        <path d="M110 22 C140 39 170 46 190 48 C190 132 166 192 110 232 C54 192 30 132 30 48 C50 46 80 39 110 22 Z" fill="url(#shieldInner)" stroke="#374151" stroke-width="2"/>
+                        <!-- 左側高光切面 -->
+                        <path d="M110 22 C80 39 50 46 30 48 C30 132 54 192 110 232 Z" fill="#ffffff" opacity="0.18"/>
+                        <!-- 邊框金屬鉚釘 -->
+                        <g fill="#f9fafb" stroke="#1f2937" stroke-width="1">
+                            <circle cx="110" cy="15" r="3"/>
+                            <circle cx="68" cy="31" r="2.8"/>
+                            <circle cx="152" cy="31" r="2.8"/>
+                            <circle cx="23" cy="44" r="2.8"/>
+                            <circle cx="197" cy="44" r="2.8"/>
+                            <circle cx="22" cy="95" r="2.8"/>
+                            <circle cx="198" cy="95" r="2.8"/>
+                            <circle cx="33" cy="148" r="2.8"/>
+                            <circle cx="187" cy="148" r="2.8"/>
+                            <circle cx="62" cy="198" r="2.8"/>
+                            <circle cx="158" cy="198" r="2.8"/>
+                            <circle cx="110" cy="241" r="3"/>
+                        </g>
+                        <!-- 置入中央國軍徽章 -->
+                        <use href="#roc-emblem" transform="translate(110, 140) scale(1.12)"/>
+                    </svg>
+                </div>
+
+                <!-- 已上鎖：管制標籤卡片 (含浮水印背景) -->
+                <div id="badge-locked" class="hidden relative overflow-hidden w-full max-w-[320px] bg-white border-2 border-black/40 rounded-lg py-4 px-3 shadow-sm">
+                    <!-- 背景浮水印層 -->
+                    <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-[0.26]" viewBox="0 0 300 130" preserveAspectRatio="xMidYMid slice">
+                        <use href="#roc-emblem" transform="translate(45, 38) scale(0.45)"/>
+                        <use href="#roc-emblem" transform="translate(255, 38) scale(0.45)"/>
+                        <use href="#roc-emblem" transform="translate(150, 68) scale(0.5)"/>
+                        <use href="#roc-emblem" transform="translate(45, 98) scale(0.45)"/>
+                        <use href="#roc-emblem" transform="translate(255, 98) scale(0.45)"/>
+                    </svg>
+                    <!-- 前景文字 -->
+                    <div class="relative z-10">
+                        <div class="text-[20px] font-bold text-black tracking-widest mb-1">國軍營內民用通信</div>
+                        <div class="text-[20px] font-bold text-black tracking-widest mb-2">資訊器材管制標籤</div>
+                        <div class="text-[36px] font-black text-black tracking-wider leading-none font-mono">C228929650</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部資訊 -->
+            <footer class="text-black text-[22px] sm:text-[24px] leading-snug font-medium mb-1">
+                <div id="locked-time-row" class="hidden">上鎖時間：<span id="locked-time-text">12/27 21:49:55</span></div>
+                <div>設定檔：V08 (09/05 19:24:03)</div>
+                <div class="mt-0.5">仿冒必究</div>
+            </footer>
+        </main>
+
+        <!-- 對話框遮罩 -->
+        <div id="dialog-overlay" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center px-6">
+            <div class="dialog-box bg-white w-full max-w-[340px] rounded-[2px] p-6 text-left">
+                <h2 id="dialog-title" class="text-[21px] font-bold text-black mb-3">標題</h2>
+                <p id="dialog-message" class="text-[17px] text-neutral-800 mb-7">內容</p>
+                <div id="dialog-buttons" class="flex justify-end items-center gap-6">
+                    <!-- 按鈕動態產生 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 系統選單遮罩 -->
+        <div id="menu-overlay" class="hidden fixed inset-0 bg-black/30 z-30 flex justify-end">
+            <div id="menu-panel" class="menu-panel bg-white w-[56%] max-w-[260px] max-h-[85vh] overflow-y-auto text-black py-2 flex flex-col">
+                <!-- 選單項目動態產生 -->
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 應用程式狀態管理
+        let isLocked = false;
+        let isMenuLockExpanded = false;
+        let lastLockedTimeStr = '';
+
+        // DOM 元素參照
+        const appEl = document.getElementById('app');
+        const statusSubtitle = document.getElementById('status-subtitle');
+        const statusTitle = document.getElementById('status-title');
+        const liveClock = document.getElementById('live-clock');
+        const dotLock = document.getElementById('dot-lock');
+        const dotUnlock = document.getElementById('dot-unlock');
+        const badgeUnlocked = document.getElementById('badge-unlocked');
+        const badgeLocked = document.getElementById('badge-locked');
+        const lockedTimeRow = document.getElementById('locked-time-row');
+        const lockedTimeText = document.getElementById('locked-time-text');
+
+        const dialogOverlay = document.getElementById('dialog-overlay');
+        const dialogTitle = document.getElementById('dialog-title');
+        const dialogMessage = document.getElementById('dialog-message');
+        const dialogButtons = document.getElementById('dialog-buttons');
+
+        const menuOverlay = document.getElementById('menu-overlay');
+        const menuPanel = document.getElementById('menu-panel');
+
+        // 補零工具函式
+        const pad = (n) => String(n).padStart(2, '0');
+
+        // 更新即時民國時間
+        function updateClock() {
+            const now = new Date();
+            const rocYear = now.getFullYear() - 1911;
+            const month = pad(now.getMonth() + 1);
+            const day = pad(now.getDate());
+            const hours = pad(now.getHours());
+            const mins = pad(now.getMinutes());
+            const secs = pad(now.getSeconds());
+            liveClock.textContent = `${rocYear}/${month}/${day} ${hours}:${mins}:${secs}`;
+        }
+
+        // 取得目前 MM/DD HH:MM:SS 字串
+        function getShortTime() {
+            const now = new Date();
+            return `${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+        }
+
+        // 更新主畫面視覺狀態
+        function renderScreen() {
+            if (isLocked) {
+                // 第四張：已上鎖 (左營02)
+                appEl.classList.remove('bg-unlocked');
+                appEl.classList.add('bg-locked');
+                statusSubtitle.textContent = '已上鎖，可進入左營02';
+                statusTitle.textContent = '左營02';
+                dotLock.style.backgroundColor = '#00e600';
+                dotUnlock.style.backgroundColor = '#ff0000';
+                badgeUnlocked.classList.add('hidden');
+                badgeLocked.classList.remove('hidden');
+                lockedTimeRow.classList.remove('hidden');
+                lockedTimeText.textContent = lastLockedTimeStr || getShortTime();
+            } else {
+                // 第一張：未上鎖 (初始畫面)
+                appEl.classList.remove('bg-locked');
+                appEl.classList.add('bg-unlocked');
+                statusSubtitle.textContent = '未上鎖，不得進入管制營區';
+                statusTitle.textContent = '未上鎖';
+                dotLock.style.backgroundColor = '#00e600';
+                dotUnlock.style.backgroundColor = '#ff0000';
+                badgeUnlocked.classList.remove('hidden');
+                badgeLocked.classList.add('hidden');
+                lockedTimeRow.classList.add('hidden');
+            }
+        }
+
+        // 顯示對話框
+        function showDialog(title, message, buttons) {
+            dialogTitle.textContent = title;
+            dialogMessage.textContent = message;
+            dialogButtons.innerHTML = '';
+
+            buttons.forEach(btn => {
+                const buttonEl = document.createElement('button');
+                buttonEl.textContent = btn.label;
+                buttonEl.className = btn.className || 'text-[#00796b] font-bold text-[16px] tracking-wide px-2 py-1 btn-press';
+                buttonEl.addEventListener('click', () => {
+                    closeDialog();
+                    if (btn.onClick) btn.onClick();
+                });
+                dialogButtons.appendChild(buttonEl);
+            });
+
+            dialogOverlay.classList.remove('hidden');
+        }
+
+        function closeDialog() {
+            dialogOverlay.classList.add('hidden');
+        }
+
+        // 按下主畫面「上鎖」按鈕
+        document.getElementById('btn-lock').addEventListener('click', () => {
+            if (!isLocked) {
+                // 第一張按上鎖 -> 第二張
+                showDialog('上鎖 - 常駐營區', '您確定要上鎖嗎?', [
+                    { label: 'NO' },
+                    {
+                        label: 'YES',
+                        onClick: () => {
+                            // 第二張按 YES -> 第四張
+                            isLocked = true;
+                            lastLockedTimeStr = getShortTime();
+                            renderScreen();
+                        }
+                    }
+                ]);
+            } else {
+                // 第四張按上鎖 -> 第五張
+                showDialog('已經上鎖', '裝置已經上鎖。', [
+                    { label: 'OK' } // 按下 OK 變回第四張
+                ]);
+            }
+        });
+
+        // 按下主畫面「解鎖」按鈕
+        document.getElementById('btn-unlock').addEventListener('click', () => {
+            if (!isLocked) {
+                // 第一張按解鎖 -> 第三張
+                showDialog('已經解鎖', '裝置已經解鎖。', [
+                    { label: 'OK' } // 按下 OK 回到第一張
+                ]);
+            } else {
+                // 第四張按解鎖 -> 第六張
+                showDialog('解鎖', '您確定要解鎖嗎?', [
+                    { label: '取消', className: 'text-[#00796b] font-bold text-[16px] mr-auto btn-press' },
+                    { label: '僅GPS' },
+                    {
+                        label: '快速',
+                        onClick: () => {
+                            // 第六張按快速 -> 第一張
+                            isLocked = false;
+                            renderScreen();
+                        }
+                    }
+                ]);
+            }
+        });
+
+        // 渲染系統選單 (第七張 & 第八張)
+        function renderMenu() {
+            menuPanel.innerHTML = '';
+
+            // 項目：【上鎖】
+            const lockHeader = createMenuItem('【上鎖】', false, () => {
+                isMenuLockExpanded = !isMenuLockExpanded;
+                renderMenu();
+            });
+            menuPanel.appendChild(lockHeader);
+
+            // 若展開，顯示第八張的子選單
+            if (isMenuLockExpanded) {
+                const subItems = [
+                    { label: '常駐營區', disabled: false, action: () => {
+                        closeMenu();
+                        if (!isLocked) {
+                            showDialog('上鎖 - 常駐營區', '您確定要上鎖嗎?', [
+                                { label: 'NO' },
+                                { label: 'YES', onClick: () => { isLocked = true; lastLockedTimeStr = getShortTime(); renderScreen(); } }
+                            ]);
+                        }
+                    }},
+                    { label: '出差(WiFi)', disabled: false },
+                    { label: '出差(QRCode)', disabled: false },
+                    { label: '近期到訪營區', disabled: false },
+                    { label: '船艦模式', disabled: false },
+                    { label: '任務模式', disabled: false },
+                    { label: '轉換一般營區', disabled: true }
+                ];
+                subItems.forEach(item => {
+                    const el = createMenuItem(item.label, item.disabled, item.action, true);
+                    menuPanel.appendChild(el);
+                });
+            }
+
+            // 其他主選單項目
+            const otherItems = ['【解鎖】', '【紀錄】', '【註冊與版本檢查更新】', '【設定】', '【APP下載】', '【資訊】', '【其他】'];
+            otherItems.forEach(label => {
+                menuPanel.appendChild(createMenuItem(label, false, () => {
+                    closeMenu();
+                }));
+            });
+        }
+
+        function createMenuItem(text, disabled, onClick, isSubItem = false) {
+            const btn = document.createElement('button');
+            btn.textContent = text;
+            btn.disabled = disabled;
+            btn.className = `w-full text-left py-4 px-5 text-[18px] btn-press transition-colors ${
+                isSubItem ? 'pl-8' : ''
+            } ${
+                disabled ? 'text-neutral-400' : 'text-black active:bg-neutral-200'
+            }`;
+            if (!disabled && onClick) {
+                btn.addEventListener('click', onClick);
+            }
+            return btn;
+        }
+
+        function openMenu() {
+            isMenuLockExpanded = false; // 預設打開為第七張
+            renderMenu();
+            menuOverlay.classList.remove('hidden');
+        }
+
+        function closeMenu() {
+            menuOverlay.classList.add('hidden');
+        }
+
+        // 右上角系統選單按鈕
+        document.getElementById('btn-menu').addEventListener('click', openMenu);
+
+        // 點擊選單外部關閉選單
+        menuOverlay.addEventListener('click', (e) => {
+            if (e.target === menuOverlay) closeMenu();
+        });
+
+        // 動態產生簡易 PWA Manifest
+        try {
+            const manifest = {
+                name: '國軍 MDM V9.1',
+                short_name: '國軍 MDM',
+                start_url: '.',
+                display: 'standalone',
+                background_color: '#ff0000',
+                theme_color: '#212121'
+            };
+            const stringManifest = JSON.stringify(manifest);
+            const blob = new Blob([stringManifest], {type: 'application/json'});
+            document.getElementById('manifest-placeholder').setAttribute('href', URL.createObjectURL(blob));
+        } catch (err) {
+            console.log('Manifest setup skipped:', err);
+        }
+
+        // 初始化執行
+        updateClock();
+        setInterval(updateClock, 1000);
+        renderScreen();
+    </script>
+</body>
+</html>
