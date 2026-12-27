@@ -68,7 +68,7 @@
         <main class="flex-1 flex flex-col items-center justify-between py-3 px-4 text-center relative z-10">
             
             <!-- 狀態提示文字 -->
-            <div id="status-subtitle" class="text-[24px] text-black font-medium mt-0.5 tracking-wide">
+            <div id="status-subtitle" class="text-[24px] text-[#555555] font-medium mt-0.5 tracking-wide">
                 未上鎖，不得進入管制營區
             </div>
 
@@ -78,7 +78,7 @@
             </div>
 
             <!-- 即時民國時間 -->
-            <div id="live-clock" class="text-[34px] sm:text-[38px] font-medium text-black tracking-tight my-1">
+            <div id="live-clock" class="text-[34px] sm:text-[38px] font-medium text-[#555555] tracking-tight my-1">
                 115/12/27 21:49:41
             </div>
 
@@ -111,10 +111,10 @@
             </div>
 
             <!-- 底部資訊 -->
-            <footer class="text-black text-[22px] sm:text-[24px] leading-snug font-medium mb-1">
+            <footer class="text-[#555555] text-[22px] sm:text-[24px] leading-snug font-medium mb-1">
                 <div id="locked-time-row" class="hidden">上鎖時間：<span id="locked-time-text">12/27 21:49:55</span></div>
                 <div>設定檔：V08 (09/05 19:24:03)</div>
-                <div class="mt-0.5">仿冒必究</div>
+                <div id="anti-counterfeit" class="mt-0.5 text-black">仿冒必究</div>
             </footer>
         </main>
 
@@ -155,6 +155,7 @@
         const badgeLocked = document.getElementById('badge-locked');
         const lockedTimeRow = document.getElementById('locked-time-row');
         const lockedTimeText = document.getElementById('locked-time-text');
+        const antiCounterfeit = document.getElementById('anti-counterfeit');
 
         const dialogOverlay = document.getElementById('dialog-overlay');
         const dialogTitle = document.getElementById('dialog-title');
@@ -199,6 +200,8 @@
                 badgeLocked.classList.remove('hidden');
                 lockedTimeRow.classList.remove('hidden');
                 lockedTimeText.textContent = lastLockedTimeStr || getShortTime();
+                antiCounterfeit.classList.remove('text-black');
+                antiCounterfeit.classList.add('text-[#ff0000]');
             } else {
                 // 第一張：未上鎖 (初始畫面)
                 appEl.classList.remove('bg-locked');
@@ -210,6 +213,8 @@
                 badgeUnlocked.classList.remove('hidden');
                 badgeLocked.classList.add('hidden');
                 lockedTimeRow.classList.add('hidden');
+                antiCounterfeit.classList.remove('text-[#ff0000]');
+                antiCounterfeit.classList.add('text-black');
             }
         }
 
